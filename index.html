@@ -230,7 +230,7 @@
     <div class="layout">
       <aside aria-label="راهنمای منابع">
         <div class="side-title">WORKSPACE</div>
-        <button class="side-item active" type="button"><span class="side-icon">⌕</span>تحقیق جدید</button>
+        <button class="side-item active" type="button" id="newResearch"><span class="side-icon">⌕</span>تحقیق جدید</button>
         <button class="side-item" type="button" id="clearChat"><span class="side-icon">↺</span>پاک‌کردن گفتگو</button>
         <div class="side-note">
           <strong>منابع این نسخه</strong>
@@ -308,7 +308,7 @@
       else bubble.append(content);
       row.append(avatar, bubble);
       messages.append(row);
-      row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      row.scrollIntoView({ behavior: "auto", block: "nearest" });
       return bubble;
     }
 
@@ -527,7 +527,7 @@
       sendButton.disabled = false;
       input.disabled = false;
       input.focus();
-      report.scrollIntoView({ behavior: "smooth", block: "start" });
+      report.scrollIntoView({ behavior: "auto", block: "start" });
     }
 
     form.addEventListener("submit", event => {
