@@ -1,37 +1,44 @@
 # Sherch — Research Assistant
 
-A lightweight Persian-first research workspace built with plain HTML, CSS and JavaScript.
+A lightweight Persian-first web research workspace built with plain HTML, CSS and JavaScript.
 
-## Live search sources
+## Read-before-summary workflow
 
-- **Wikipedia** — encyclopedia search in Persian or English, depending on the query language.
-- **OpenAlex** — scholarly works, publication years, author names, journals and available abstracts.
+1. Search the web for the user's topic.
+2. Retrieve readable page content for up to five top results.
+3. Extract topic-relevant sentences from the retrieved content.
+4. Show a short, source-linked set of key points plus the original page links.
+5. Export the report as Markdown.
 
-The app retrieves source records directly from these public APIs in the browser. Results are linked to their original pages and can be copied or exported as Markdown.
+The web search and page-reading step uses the Jina Reader Search endpoint:
 
-## Important scope note
+- `https://s.jina.ai/<encoded-query>`
 
-This first version is a multi-source research and discovery assistant. It does **not** yet connect to a generative AI model, search every public website, or independently verify every claim. The report introduction describes the retrieved result set; source excerpts and abstracts remain attributed to their original records. Always open and review sources before relying on them.
+Jina's Search endpoint returns the top web results together with readable page content. See the [Jina Reader documentation](https://github.com/jina-ai/reader).
 
-A future AI synthesis feature should be connected through a small backend/serverless function so that API credentials are not exposed in browser JavaScript.
+## What the summary is — and is not
+
+The current summary is **extractive**: it selects relevant sentences from the source text and keeps a short excerpt per source. It is not a generative AI model paraphrasing the sources, and it does not independently verify every claim. Open the source links to review context and publication dates.
+
+If the web-reading service is unavailable, the app falls back to Wikipedia search snippets and OpenAlex abstracts. These are clearly labeled as summaries/abstracts rather than full pages.
+
+For a future natural-language AI synthesis, connect an LLM through a backend or serverless function. Do not put private API keys in the browser JavaScript.
 
 ## Run locally
 
 No package installation is required.
 
-1. Download or clone this repository.
+1. Clone or download this repository.
 2. Open `index.html` in a modern browser.
-3. Enter a topic and start a search.
+3. Enter a topic and start research.
 
-An optional local server can be used:
+An optional local server:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
-
-Internet access is required for live searches.
+Open `http://localhost:8000`. Internet access is required.
 
 ## Enable GitHub Pages
 
@@ -39,13 +46,13 @@ In this repository, open **Settings → Pages**.
 
 Under **Build and deployment**, choose **Deploy from a branch**, select branch **main** and folder **/(root)**, then save.
 
-The project URL will be:
+The project URL is:
 
 https://arsam92.github.io/sherch/
 
-## Owner site integration
+## Portfolio integration
 
-The Sherch project card is linked from the personal portfolio repository `arsam92/index.html`.
+The Sherch project card links to the live app from the personal portfolio repository `arsam92/index.html`.
 
 ## License
 
