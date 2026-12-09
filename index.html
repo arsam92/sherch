@@ -397,6 +397,11 @@
         .filter(token => token.length > 1 && !stopWords.has(token));
     }
 
+    function truncateWords(text, maxWords) {
+      const words = String(text || "").trim().split(/\s+/u).filter(Boolean);
+      return words.length > maxWords ? words.slice(0, maxWords).join(" ") + " …" : words.join(" ");
+    }
+
     function readableText(markdown) {
       return String(markdown || "")
         .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
@@ -544,7 +549,7 @@
         const normalized = item.sentence.toLocaleLowerCase().replace(/\s+/g, " ").slice(0, 100);
         if (chosen.some(point => point.normalized === normalized)) continue;
         if (usedSources.has(item.sourceIndex)) continue;
-        chosen.push({ ...item, normalized });
+        chosen.push({ ...item, sentence: truncateWords(item.sentence, 25), normalized });
         usedSources.add(item.sourceIndex);
         if (chosen.length >= Math.min(5, results.length)) break;
       }
@@ -617,7 +622,7 @@
           element("span", "source-kind", "منبع " + (index + 1) + " · " + item.label),
           element("span", "source-date", item.order ? "نتیجه‌ی " + item.order : "")
         );
-        card.append(top, element("h4", "", item.title), element("p", "", item.summary || "جمله‌ی مناسبی برای خلاصه استخراج نشد."));
+        card.append(top, element("h4", "", item.title), element("p", "", "متن این صفحه بررسی شد؛ نکته‌ی مرتبط آن در جمع‌بندی بالا آمده است."));
         if (item.meta) card.append(element("div", "source-meta", item.meta));
         const link = element("a", "source-link", "بازکردن صفحه‌ی اصلی ↗");
         link.href = item.url;
@@ -625,13 +630,6 @@
         link.rel = "noopener noreferrer";
         card.append(link);
 
-        const details = document.createElement("details");
-        details.className = "read-details";
-        const detailTitle = document.createElement("summary");
-        detailTitle.textContent = item.kind === "web" ? "مشاهده‌ی بخشی از متن خوانده‌شده" : "مشاهده‌ی متن چکیده‌ی در دسترس";
-        const excerpt = element("p", "read-excerpt", item.content.slice(0, 2200) + (item.content.length > 2200 ? " …" : ""));
-        details.append(detailTitle, excerpt);
-        card.append(details);
         sourceList.append(card);
       });
       report.append(sourceList);
