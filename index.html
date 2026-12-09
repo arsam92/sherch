@@ -663,6 +663,21 @@
       let current = "";
       const byteLength = value => new TextEncoder().encode(value).length;
       for (const word of words) {
+        if (byteLength(word) > maxBytes) {
+          if (current.trim()) chunks.push(current.trim());
+          current = "";
+          let piece = "";
+          for (const character of word) {
+            if (piece && byteLength(piece + character) > maxBytes) {
+              chunks.push(piece);
+              piece = character;
+            } else {
+              piece += character;
+            }
+          }
+          current = piece;
+          continue;
+        }
         const candidate = current + word;
         if (current && byteLength(candidate) > maxBytes) {
           chunks.push(current.trim());
@@ -687,7 +702,7 @@
       if (!response.ok) throw new Error("Translation service HTTP " + response.status);
       const data = await response.json();
       const translated = data && data.responseData && data.responseData.translatedText;
-      if (!translated || (data.responseStatus && data.responseStatus !== 200)) {
+      if (!translated || (data.responseStatus && Number(data.responseStatus) !== 200)) {
         throw new Error(data.responseDetails || "این جفت‌زبان در سرویس ترجمه در دسترس نبود.");
       }
       return translated;
@@ -741,7 +756,7 @@
       const translationPanel = element("section", "translation-panel");
       translationPanel.append(
         element("div", "translation-title", "ترجمه‌ی خلاصه به ۵۰ زبان"),
-        element("div", "translation-help", "یک زبان انتخاب کن تا نکته‌های اصلی و عنوان و توضیح کوتاه منابع ترجمه شوند. متن اصلی و لینک‌ها دست‌نخورده می‌مانند.")
+        element("div", "translation-help", "یک زبان انتخاب کن تا نکته‌های اصلی و عنوان و توضیح کوتاه منابع ترجمه شوند. متن اصلی و لینک‌ها دست‌نخورده می‌مانند. تشخیص زبان متن بر اساس خط نوشتار است؛ متن‌های لاتین به‌طور پیش‌فرض انگلیسی فرض می‌شوند.")
       );
       const translationControls = element("div", "translation-controls");
       const languageSelect = document.createElement("select");
