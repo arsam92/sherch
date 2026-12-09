@@ -313,9 +313,10 @@
     }
 
     function cleanText(value) {
-      const temp = document.createElement("div");
-      temp.innerHTML = value || "";
-      return (temp.textContent || temp.innerText || "").replace(/\s+/g, " ").trim();
+      return String(value || "").replace(/<[^>]*>/g, " ")
+        .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .replace(/\\s+/g, " ").trim().slice(0, 900);
     }
 
     function isPersian(value) {
@@ -563,6 +564,7 @@
       lastReport = null;
       input.focus();
     });
+    document.getElementById("newResearch").addEventListener("click", () => clearChat.click());
   </script>
 </body>
 </html>
