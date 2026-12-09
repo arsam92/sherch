@@ -18,7 +18,7 @@ Jina's Search endpoint returns web results together with readable page content. 
 
 ## Translate reports into 50 languages
 
-After a report is generated, choose one of 50 widely spoken languages and translate the key points, source titles and short source descriptions. Original source links and original content remain available.
+After a report is generated, choose one of 50 widely spoken target languages and translate the key points, source titles and short source descriptions. The source language can be auto-detected from its writing system or selected manually. Original source links and original content remain available.
 
 Translation is provided by the MyMemory API:
 
@@ -30,7 +30,7 @@ Important limits and caveats:
 - MyMemory documents a maximum of **500 bytes per text segment**. Sherch splits longer text into smaller pieces before sending it.
 - Anonymous use is documented as **5,000 characters per day**. Sherch caps an individual report translation below that daily limit, but repeated use can still exhaust the shared daily quota.
 - Translation availability and quality can vary by language pair.
-- Source-language detection uses writing-system clues. Latin-script source text defaults to English, so results written in another Latin-script language may need manual review.
+- Automatic source-language detection uses writing-system clues. Latin-script source text defaults to English; choose the source language manually for Spanish, French, German or another Latin-script source.
 - The translation covers the generated summary and source labels, not the full original web pages.
 
 ## What the summary is — and is not
