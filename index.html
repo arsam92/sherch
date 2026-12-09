@@ -158,7 +158,14 @@
     .source-card p { margin: 0; color: #aab8cf; font-size: 11px; line-height: 1.9; }
     .source-meta { color: var(--muted); font-size: 10px; margin-top: 8px; }
     .source-link { display: inline-flex; margin-top: 9px; color: var(--blue); text-decoration: none; font-size: 11px; font-weight: 700; }
+
     .source-link:hover { color: var(--cyan); text-decoration: underline; }
+    .key-points { margin: 12px 0 0; padding-right: 22px; color: #d7e3f5; }
+    .key-points li { padding: 5px 0; font-size: 12px; line-height: 2; }
+    .key-points .source-link { margin: 0 5px; font-size: 10px; white-space: nowrap; }
+    .read-details { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+    .read-details summary { color: var(--muted); font-size: 11px; cursor: pointer; }
+    .read-excerpt { white-space: pre-wrap; max-height: 280px; overflow: auto; margin: 9px 0 0; color: #aebdd2; font-size: 11px; line-height: 1.9; }
     .empty-results { color: var(--muted); text-align: center; border: 1px dashed var(--line); padding: 20px; border-radius: 13px; font-size: 12px; }
     .composer-wrap { padding: 16px 26px 22px; border-top: 1px solid var(--line); background: rgba(5,9,20,.48); }
     .composer {
@@ -234,11 +241,11 @@
         <button class="side-item" type="button" id="clearChat"><span class="side-icon">↺</span>پاک‌کردن گفتگو</button>
         <div class="side-note">
           <strong>منابع این نسخه</strong>
-          <div>◈ ویکی‌پدیا — دانشنامه و توضیحات پایه</div>
-          <div>◈ OpenAlex — مقاله‌ها و پژوهش‌های علمی</div>
+          <div>◈ جست‌وجوی وب — پیدا کردن و خواندن ۵ صفحه برتر</div>
+          <div>◈ استخراج نکته‌ها و خلاصه‌ی منبع‌دار</div>
           <br>
           <strong>درباره نتیجه‌ها</strong>
-          این نسخه منابع واقعی را جست‌وجو می‌کند و متن‌های بازیابی‌شده را کنار هم نشان می‌دهد. جمع‌بندی فعلی خودکار و مبتنی بر منبع است؛ هنوز مدل زبانی مولد به آن متصل نشده است.
+          Sherch متن صفحه‌های پیدا‌شده را واکشی می‌کند، جمله‌های مرتبط را از خود متن استخراج می‌کند و کنار هر نکته لینک منبع می‌گذارد. خلاصه فعلی استخراجی است، نه بازنویسی یک مدل زبانی.
         </div>
       </aside>
 
@@ -246,14 +253,14 @@
         <section class="workspace-top">
           <div class="eyebrow">ASK • SEARCH • VERIFY</div>
           <h1>چی رو می‌خوای کشف کنی؟</h1>
-          <p class="subtitle">موضوعت رو بنویس. Sherch در دانشنامه و پایگاه پژوهش‌های علمی می‌گرده و لینک منابع رو همراه با توضیح نشون می‌ده.</p>
+          <p class="subtitle">موضوعت رو بنویس. Sherch در وب می‌گرده، چند صفحه‌ی مرتبط رو می‌خونه و نکته‌های مهمشون رو با لینک منبع جمع‌بندی می‌کنه.</p>
         </section>
 
         <section class="chat-area" aria-live="polite">
           <div class="welcome" id="welcome">
             <div class="orbit">⌕</div>
             <h2>از یک سؤال شروع کن.</h2>
-            <p>یک موضوع مشخص بنویس تا منابع مرتبط پیدا بشن. برای نتیجه‌های علمی دقیق‌تر، عبارت انگلیسی هم می‌تونه کمک کنه.</p>
+            <p>یک موضوع مشخص بنویس. اول صفحه‌های مرتبط پیدا و خوانده می‌شن؛ بعد خلاصه‌ی هر صفحه و نکته‌های مشترک رو می‌بینی.</p>
             <div class="examples">
               <button class="example" type="button" data-query="درباره نگهداری گربه‌های خانگی تحقیق کن">🐈 راهنمای نگهداری گربه‌های خانگی</button>
               <button class="example" type="button" data-query="How do electric vehicle batteries work?">🔋 باتری خودروهای برقی چگونه کار می‌کند؟</button>
@@ -381,13 +388,185 @@
       });
     }
 
+    function tokenize(text) {
+      const stopWords = new Set([
+        "the","and","for","with","that","this","from","about","what","when","where","how","why","are","was","were","has","have","had","will","can","into","its","their","they","you","your","but","not","all","also","after","before","over","under","which","who","been","than","then","a","an","of","to","in","on","is","as","at","by","or","be","it","we","our","do","does","did","if","me","my",
+        "و","در","به","از","با","برای","این","آن","را","است","بود","شد","می","های","ها","یک","چه","چطور","چگونه","درباره","تا","بر","هم","همه","یا","نه","اما","اگر","من","تو","شما","تحقیق","کن","بکن","بگو","لطفا","لطفاً","مورد"
+      ]);
+      return (String(text || "").toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
+        .filter(token => token.length > 1 && !stopWords.has(token));
+    }
+
+    function readableText(markdown) {
+      return String(markdown || "")
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/[\x60]([^\x60]+)[\x60]/g, "$1")
+        .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+        .replace(/^\s*[-*+]\s+/gm, "")
+        .replace(/^\s*>\s?/gm, "")
+        .replace(/https?:\/\/\S+/g, " ")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/[\t ]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+
+    function sentenceCandidates(text) {
+      return readableText(text)
+        .split(/(?<=[.!?؟])\s+|\n+/u)
+        .map(sentence => sentence.trim())
+        .filter(sentence => sentence.length >= 45 && sentence.length <= 420);
+    }
+
+    function rankSentences(text, query) {
+      const queryTokens = [...new Set(tokenize(query))];
+      const sentences = sentenceCandidates(text);
+      const scored = sentences.map((sentence, index) => {
+        const words = tokenize(sentence);
+        const unique = new Set(words);
+        const matches = queryTokens.filter(token => unique.has(token)).length;
+        const density = words.length ? matches / Math.min(words.length, 32) : 0;
+        const leadBonus = Math.max(0, 1 - index / Math.max(sentences.length, 1)) * 0.18;
+        return { sentence, score: matches * 3 + density + leadBonus, index };
+      });
+      scored.sort((a, b) => b.score - a.score || a.index - b.index);
+      return scored;
+    }
+
+    function summarizeText(text, query, limit) {
+      const ranked = rankSentences(text, query);
+      const chosen = [];
+      for (const candidate of ranked) {
+        const normalized = candidate.sentence.toLocaleLowerCase().slice(0, 90);
+        if (chosen.some(item => item.sentence.toLocaleLowerCase().slice(0, 90) === normalized)) continue;
+        chosen.push(candidate);
+        if (chosen.length >= limit) break;
+      }
+      if (!chosen.length) return readableText(text).slice(0, 420);
+      return chosen.sort((a, b) => a.index - b.index).map(item => item.sentence).join(" ");
+    }
+
+    function parseJinaText(raw) {
+      const text = String(raw || "").replace(/\r/g, "").trim();
+      if (!text) return [];
+
+      try {
+        const parsed = JSON.parse(text);
+        const data = parsed.data;
+        const list = Array.isArray(data) ? data
+          : Array.isArray(parsed.results) ? parsed.results
+          : Array.isArray(data && data.results) ? data.results
+          : data && typeof data === "object" ? [data] : [];
+        if (list.length) {
+          return list.map(item => ({
+            title: item.title || item.name || "صفحه‌ی وب",
+            url: item.url || item.source_url || item.link || "",
+            content: item.content || item.text || item.markdown || item.description || "",
+            date: item.publishedTime || item.published_time || item.date || ""
+          })).filter(item => /^https?:\/\//i.test(item.url) && item.content);
+        }
+      } catch {
+        // The Search endpoint can return readable text rather than JSON.
+      }
+
+      const titleMatches = [...text.matchAll(/^\[(\d+)\]\s*Title:\s*(.*?)\s*$/gm)];
+      const blocks = [];
+      if (titleMatches.length) {
+        titleMatches.forEach((match, index) => {
+          const blockStart = match.index;
+          const blockEnd = index + 1 < titleMatches.length ? titleMatches[index + 1].index : text.length;
+          const block = text.slice(blockStart, blockEnd);
+          const url = block.match(/^\[\d+\]\s*URL Source:\s*(\S+)/mi);
+          const description = block.match(/^\[\d+\]\s*Description:\s*(.*)$/mi);
+          const date = block.match(/^\[\d+\]\s*(?:Published Time|Date):\s*(.*)$/mi);
+          const contentMatch = block.match(/^\[\d+\]\s*(?:Markdown Content|Content):\s*([\s\S]*)$/mi);
+          const body = contentMatch ? contentMatch[1] : block
+            .replace(/^\[\d+\]\s*(?:Title|URL Source|Description|Published Time|Date):.*$/gmi, "");
+          blocks.push({
+            title: match[2].trim(),
+            url: url ? url[1].trim().replace(/[)>.,]+$/, "") : "",
+            content: body.trim() || (description ? description[1] : ""),
+            date: date ? date[1].trim() : ""
+          });
+        });
+      } else {
+        const urlMatches = [...text.matchAll(/https?:\/\/[^\s)>\]]+/g)];
+        if (urlMatches.length) {
+          blocks.push({
+            title: "نتیجه‌ی جست‌وجوی وب",
+            url: urlMatches[0][0].replace(/[)>.,]+$/, ""),
+            content: text
+          });
+        }
+      }
+      return blocks.filter(item => /^https?:\/\//i.test(item.url) && item.content)
+        .slice(0, 5);
+    }
+
+    async function searchAndReadWeb(query) {
+      const url = "https://s.jina.ai/" + encodeURIComponent(query);
+      const response = await fetch(url, { headers: { "Accept": "text/plain" } });
+      if (!response.ok) throw new Error("Web search returned HTTP " + response.status);
+      const raw = await response.text();
+      const pages = parseJinaText(raw);
+      return pages.slice(0, 5).map((page, index) => {
+        const content = readableText(page.content).slice(0, 16000);
+        const host = (() => {
+          try { return new URL(page.url).hostname.replace(/^www\./, ""); }
+          catch { return "وب"; }
+        })();
+        return {
+          kind: "web",
+          label: "صفحه‌ی وب خوانده‌شده",
+          title: cleanText(page.title) || "صفحه‌ی بدون عنوان",
+          summary: summarizeText(content, query, 3),
+          content,
+          meta: host + (page.date ? " · " + page.date : "") + " · " + tokenize(content).length + " واژه‌ی خوانده‌شده",
+          year: "",
+          url: page.url,
+          order: index + 1
+        };
+      }).filter(item => item.content.length > 80);
+    }
+
+    function buildKeyPoints(results, query) {
+      const all = [];
+      results.forEach((source, sourceIndex) => {
+        rankSentences(source.content || source.summary, query).forEach(item => {
+          all.push({ ...item, source, sourceIndex });
+        });
+      });
+      all.sort((a, b) => b.score - a.score || a.sourceIndex - b.sourceIndex);
+      const chosen = [];
+      const usedSources = new Set();
+      for (const item of all) {
+        const normalized = item.sentence.toLocaleLowerCase().replace(/\s+/g, " ").slice(0, 100);
+        if (chosen.some(point => point.normalized === normalized)) continue;
+        if (usedSources.has(item.sourceIndex)) continue;
+        chosen.push({ ...item, normalized });
+        usedSources.add(item.sourceIndex);
+        if (chosen.length >= Math.min(5, results.length)) break;
+      }
+      if (chosen.length < Math.min(3, results.length)) {
+        for (const item of all) {
+          const normalized = item.sentence.toLocaleLowerCase().replace(/\s+/g, " ").slice(0, 100);
+          if (!chosen.some(point => point.normalized === normalized)) {
+            chosen.push({ ...item, normalized });
+            if (chosen.length >= Math.min(5, results.length)) break;
+          }
+        }
+      }
+      return chosen;
+    }
+
     function buildReport(query, results, errors) {
       const report = element("div", "report");
       const heading = element("div", "report-head");
       const headingText = element("div");
       headingText.append(
-        element("h3", "", "گزارش اولیه آماده شد"),
-        element("p", "", "موضوع: «" + query + "» · " + results.length + " منبع بازیابی شد")
+        element("h3", "", "خلاصه‌ی تحقیق آماده شد"),
+        element("p", "", "موضوع: «" + query + "» · متن " + results.length + " صفحه‌ی وب بررسی شد")
       );
       const actions = element("div", "report-actions");
       const copyButton = element("button", "small-btn", "کپی گزارش");
@@ -396,70 +575,67 @@
       heading.append(headingText, actions);
       report.append(heading);
 
-      const wikiCount = results.filter(item => item.kind === "wiki").length;
-      const scienceCount = results.filter(item => item.kind === "science").length;
+      const keyPoints = buildKeyPoints(results, query);
       const finding = element("div", "finding");
       finding.append(
-        element("div", "finding-title", "آنچه جست‌وجو پیدا کرد"),
-        element("p", "", "برای این عبارت، " + wikiCount + " نتیجه دانشنامه‌ای و " + scienceCount +
-          " رکورد علمی پیدا شد. متن هر نتیجه از همان منبع آمده است؛ برای برداشت دقیق، چکیده و صفحه اصلی منابع را بررسی کن.")
+        element("div", "finding-title", "جمع‌بندی از متن منابع"),
+        element("p", "", "این نکته‌ها از متن صفحه‌هایی استخراج شده‌اند که Sherch پیدا و خوانده است. کنار هر نکته، منبع مربوط قرار دارد.")
       );
+      const pointList = element("ol", "key-points");
+      keyPoints.forEach(point => {
+        const row = element("li");
+        row.append(document.createTextNode(point.sentence + " "));
+        const cite = element("a", "source-link", "[منبع " + (point.sourceIndex + 1) + "]");
+        cite.href = point.source.url;
+        cite.target = "_blank";
+        cite.rel = "noopener noreferrer";
+        row.append(cite);
+        pointList.append(row);
+      });
+      finding.append(pointList);
       report.append(finding);
 
       if (errors.length) {
-        const warning = element("p", "muted", "بعضی منابع پاسخ ندادند: " + errors.join("، ") + ". نتیجه‌های موجود همچنان نمایش داده شده‌اند.");
+        const warning = element("p", "muted", "هشدار: " + errors.join("، ") + ". بعضی منابع پاسخ ندادند.");
         warning.style.fontSize = "11px";
         report.append(warning);
       }
 
       const toolbar = element("div", "source-toolbar");
-      toolbar.append(element("strong", "", "منابع و لینک‌ها"));
-      const filters = element("div", "filters");
-      const all = element("button", "filter active", "همه (" + results.length + ")");
-      const wiki = element("button", "filter", "دانشنامه (" + wikiCount + ")");
-      const science = element("button", "filter", "علمی (" + scienceCount + ")");
-      all.dataset.filter = "all"; wiki.dataset.filter = "wiki"; science.dataset.filter = "science";
-      filters.append(all, wiki, science);
-      toolbar.append(filters);
+      toolbar.append(element("strong", "", "صفحه‌هایی که خوانده شدند"));
+      toolbar.append(element("span", "muted", results.length + " منبع"));
       report.append(toolbar);
 
       const sourceList = element("div", "sources");
+      results.forEach((item, index) => {
+        const card = element("article", "source-card");
+        const top = element("div", "source-top");
+        top.append(
+          element("span", "source-kind", "منبع " + (index + 1) + " · " + item.label),
+          element("span", "source-date", item.order ? "نتیجه‌ی " + item.order : "")
+        );
+        card.append(top, element("h4", "", item.title), element("p", "", item.summary || "جمله‌ی مناسبی برای خلاصه استخراج نشد."));
+        if (item.meta) card.append(element("div", "source-meta", item.meta));
+        const link = element("a", "source-link", "بازکردن صفحه‌ی اصلی ↗");
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        card.append(link);
+
+        const details = document.createElement("details");
+        details.className = "read-details";
+        const detailTitle = document.createElement("summary");
+        detailTitle.textContent = "مشاهده‌ی بخشی از متن خوانده‌شده";
+        const excerpt = element("p", "read-excerpt", item.content.slice(0, 2200) + (item.content.length > 2200 ? " …" : ""));
+        details.append(detailTitle, excerpt);
+        card.append(details);
+        sourceList.append(card);
+      });
       report.append(sourceList);
 
-      function renderSources(filter) {
-        sourceList.replaceChildren();
-        const shown = results.filter(item => filter === "all" || item.kind === filter);
-        if (!shown.length) {
-          sourceList.append(element("div", "empty-results", "برای این دسته منبعی پیدا نشد."));
-          return;
-        }
-        shown.forEach(item => {
-          const card = element("article", "source-card");
-          const top = element("div", "source-top");
-          top.append(element("span", "source-kind", item.label), element("span", "source-date", item.year));
-          card.append(top, element("h4", "", item.title), element("p", "", item.summary || "توضیح بیشتری از این منبع دریافت نشد."));
-          if (item.meta) card.append(element("div", "source-meta", item.meta));
-          const link = element("a", "source-link", "بازکردن منبع ↗");
-          link.href = item.url;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          card.append(link);
-          sourceList.append(card);
-        });
-      }
-      renderSources("all");
-
-      filters.addEventListener("click", event => {
-        const button = event.target.closest("button[data-filter]");
-        if (!button) return;
-        filters.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
-        renderSources(button.dataset.filter);
-      });
-
       copyButton.addEventListener("click", async () => {
-        const text = makeMarkdown(query, results);
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(makeMarkdown(query, results, keyPoints));
           copyButton.textContent = "کپی شد ✓";
         } catch {
           copyButton.textContent = "کپی در این مرورگر در دسترس نیست";
@@ -467,29 +643,30 @@
       });
 
       downloadButton.addEventListener("click", () => {
-        const blob = new Blob([makeMarkdown(query, results)], { type: "text/markdown;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
+        const blob = new Blob([makeMarkdown(query, results, keyPoints)], { type: "text/markdown;charset=utf-8" });
+        const objectUrl = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
-        anchor.href = url;
+        anchor.href = objectUrl;
         anchor.download = "sherch-research.md";
         anchor.click();
-        URL.revokeObjectURL(url);
+        URL.revokeObjectURL(objectUrl);
       });
 
       return report;
     }
 
-    function makeMarkdown(query, results) {
-      let text = "# گزارش تحقیق Sherch\n\nموضوع: " + query + "\n\n";
-      for (const item of results) {
-        text += "## " + item.title + "\n";
-        text += (item.summary || "توضیحی ثبت نشده است") + "\n\n";
-        text += "- نوع: " + item.label + "\n";
-        if (item.meta) text += "- جزئیات: " + item.meta + "\n";
-        if (item.year) text += "- سال: " + item.year + "\n";
-        text += "- منبع: " + item.url + "\n\n";
-      }
-      text += "---\nاین گزارش، نتایج بازیابی‌شده را فهرست می‌کند و جایگزین بررسی متن کامل منابع نیست.\n";
+    function makeMarkdown(query, results, keyPoints) {
+      let text = "# گزارش تحقیق Sherch\n\nموضوع: " + query + "\n\n## جمع‌بندی\n\n";
+      (keyPoints || buildKeyPoints(results, query)).forEach((point, index) => {
+        text += (index + 1) + ". " + point.sentence + " [منبع " + (point.sourceIndex + 1) + "](" + point.source.url + ")\n";
+      });
+      text += "\n## صفحه‌های خوانده‌شده\n\n";
+      results.forEach((item, index) => {
+        text += "### " + (index + 1) + ". " + item.title + "\n\n";
+        text += (item.summary || "") + "\n\n";
+        text += "لینک: " + item.url + "\n\n";
+      });
+      text += "---\nاین خلاصه با استخراج جمله‌های مرتبط از متن صفحه‌های واکشی‌شده ساخته شده است؛ بازنویسی مولد توسط مدل زبانی نیست.\n";
       return text;
     }
 
@@ -502,20 +679,35 @@
       sendButton.disabled = true;
       input.disabled = true;
 
-      const language = isPersian(query) ? "fa" : "en";
-      const tasks = await Promise.allSettled([
-        searchWikipedia(query, language),
-        searchOpenAlex(query)
-      ]);
-      const results = [];
+      let results = [];
       const errors = [];
-      tasks.forEach((task, index) => {
-        if (task.status === "fulfilled") results.push(...task.value);
-        else errors.push(index === 0 ? "ویکی‌پدیا" : "OpenAlex");
-      });
+      try {
+        results = await searchAndReadWeb(query);
+      } catch (error) {
+        errors.push("جست‌وجوی وب: " + error.message);
+      }
 
       if (!results.length) {
-        loadingBubble.replaceChildren(element("span", "error", "نتیجه‌ای دریافت نشد. اتصال اینترنت یا دسترسی به سرویس‌های جست‌وجو را بررسی کن و دوباره امتحان کن."));
+        const language = isPersian(query) ? "fa" : "en";
+        const tasks = await Promise.allSettled([
+          searchWikipedia(query, language),
+          searchOpenAlex(query)
+        ]);
+        tasks.forEach((task, index) => {
+          if (task.status === "fulfilled") {
+            task.value.forEach(item => {
+              item.content = item.summary || "";
+              item.label = index === 0 ? "خلاصه‌ی دانشنامه (نه متن کامل)" : "چکیده‌ی مقاله (نه متن کامل)";
+            });
+            results.push(...task.value);
+          } else {
+            errors.push(index === 0 ? "ویکی‌پدیا" : "OpenAlex");
+          }
+        });
+      }
+
+      if (!results.length) {
+        loadingBubble.replaceChildren(element("span", "error", "نتیجه‌ای دریافت نشد. اتصال اینترنت یا دسترسی به سرویس جست‌وجو و خواندن صفحه‌ها را بررسی کن و دوباره امتحان کن."));
         sendButton.disabled = false;
         input.disabled = false;
         input.focus();
@@ -531,7 +723,7 @@
       report.scrollIntoView({ behavior: "auto", block: "start" });
     }
 
-    form.addEventListener("submit", event => {
+        form.addEventListener("submit", event => {
       event.preventDefault();
       const query = input.value.trim();
       if (!query || sendButton.disabled) return;
