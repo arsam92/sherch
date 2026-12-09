@@ -634,11 +634,11 @@
       { code: "zu", name: "Zulu", fa: "زولو" }
     ];
 
-    function detectTranslationSource(text) {
+    function detectTranslationSource(text, queryHint) {
       const sample = String(text || "");
       if (/[\u0679\u067d\u0688\u0691\u06ba\u06be]/u.test(sample)) return "ur";
       if (/[\u067e\u0686\u0698\u06af\u06cc\u06a9]/u.test(sample)) return "fa";
-      if (/[\u0600-\u06ff]/u.test(sample)) return "ar";
+      if (/[\u0600-\u06ff]/u.test(sample)) return queryHint && /[\u067e\u0686\u0698\u06af\u06cc\u06a9]/u.test(queryHint) ? "fa" : "ar";
       if (/[\u0980-\u09ff]/u.test(sample)) return "bn";
       if (/[\u0900-\u097f]/u.test(sample)) return "hi";
       if (/[\u0b80-\u0bff]/u.test(sample)) return "ta";
@@ -690,8 +690,8 @@
       return chunks;
     }
 
-    async function translateSegment(text, targetCode) {
-      const sourceCode = detectTranslationSource(text);
+    async function translateSegment(text, targetCode, queryHint) {
+      const sourceCode = detectTranslationSource(text, queryHint);
       if (sourceCode === targetCode) return text;
       const params = new URLSearchParams({
         q: text,
@@ -708,10 +708,10 @@
       return translated;
     }
 
-    async function translateShortText(text, targetCode) {
+    async function translateShortText(text, targetCode, queryHint) {
       const chunks = splitForTranslation(text, 430);
       const translated = [];
-      for (const chunk of chunks) translated.push(await translateSegment(chunk, targetCode));
+      for (const chunk of chunks) translated.push(await translateSegment(chunk, targetCode, queryHint));
       return translated.join(" ");
     }
 
@@ -800,14 +800,14 @@
         try {
           for (const point of keyPoints) {
             translationStatus.textContent = "در حال ترجمه‌ی نکته‌ها… " + completed + " از " + total;
-            translatedPoints.push(await translateShortText(point.sentence, targetCode));
+            translatedPoints.push(await translateShortText(point.sentence, targetCode, query));
             completed++;
           }
           for (const item of sourceItems) {
             translationStatus.textContent = "در حال ترجمه‌ی عنوان و توضیح منابع… " + completed + " از " + total;
-            const title = await translateShortText(item.title, targetCode);
+            const title = await translateShortText(item.title, targetCode, query);
             completed++;
-            const summary = item.summary ? await translateShortText(item.summary, targetCode) : "";
+            const summary = item.summary ? await translateShortText(item.summary, targetCode, query) : "";
             if (item.summary) completed++;
             translatedSources.push({ title, summary, url: item.url });
           }
