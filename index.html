@@ -160,6 +160,22 @@
     .source-link { display: inline-flex; margin-top: 9px; color: var(--blue); text-decoration: none; font-size: 11px; font-weight: 700; }
 
     .source-link:hover { color: var(--cyan); text-decoration: underline; }
+    .translation-panel { margin: 14px 0 18px; border: 1px solid rgba(173,139,255,.2); background: rgba(173,139,255,.045); border-radius: 14px; padding: 14px; }
+    .translation-title { font-size: 13px; font-weight: 800; margin-bottom: 5px; }
+    .translation-help { color: var(--muted); font-size: 10px; line-height: 1.8; margin-bottom: 11px; }
+    .translation-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .translation-controls select { min-width: 190px; max-width: 100%; color: var(--text); background: #101a2d; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 12px; }
+    .translation-controls button { background: rgba(173,139,255,.14); color: #e8ddff; border: 1px solid rgba(173,139,255,.28); border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 800; }
+    .translation-controls button:disabled { opacity: .5; cursor: wait; }
+    .translation-status { color: var(--muted); font-size: 10px; margin-top: 9px; line-height: 1.7; }
+    .translated-box { display: none; margin-top: 13px; border-top: 1px solid var(--line); padding-top: 13px; }
+    .translated-box.visible { display: block; }
+    .translated-box h4 { margin: 12px 0 7px; color: var(--cyan); font-size: 12px; }
+    .translated-box ol { margin: 0; padding-right: 21px; }
+    .translated-box li { color: #e0e9f8; font-size: 12px; line-height: 1.9; padding: 4px 0; }
+    .translated-source { border-top: 1px solid rgba(148,163,184,.1); padding: 9px 0; }
+    .translated-source strong { display: block; font-size: 12px; line-height: 1.8; }
+    .translated-source p { margin: 4px 0 0; color: #aebdd2; font-size: 11px; line-height: 1.8; }
     .key-points { margin: 12px 0 0; padding-right: 22px; color: #d7e3f5; }
     .key-points li { padding: 5px 0; font-size: 12px; line-height: 2; }
     .key-points .source-link { margin: 0 5px; font-size: 10px; white-space: nowrap; }
@@ -565,6 +581,125 @@
       return chosen;
     }
 
+    const translationLanguages = [
+      { code: "en", name: "English", fa: "انگلیسی" },
+      { code: "zh-CN", name: "Mandarin Chinese", fa: "چینی ماندارین" },
+      { code: "hi", name: "Hindi", fa: "هندی" },
+      { code: "es", name: "Spanish", fa: "اسپانیایی" },
+      { code: "ar", name: "Arabic", fa: "عربی" },
+      { code: "fr", name: "French", fa: "فرانسوی" },
+      { code: "bn", name: "Bengali", fa: "بنگالی" },
+      { code: "pt", name: "Portuguese", fa: "پرتغالی" },
+      { code: "ru", name: "Russian", fa: "روسی" },
+      { code: "ur", name: "Urdu", fa: "اردو" },
+      { code: "id", name: "Indonesian", fa: "اندونزیایی" },
+      { code: "de", name: "German", fa: "آلمانی" },
+      { code: "ja", name: "Japanese", fa: "ژاپنی" },
+      { code: "mr", name: "Marathi", fa: "مراتی" },
+      { code: "te", name: "Telugu", fa: "تلوگو" },
+      { code: "tr", name: "Turkish", fa: "ترکی" },
+      { code: "ta", name: "Tamil", fa: "تامیلی" },
+      { code: "vi", name: "Vietnamese", fa: "ویتنامی" },
+      { code: "ko", name: "Korean", fa: "کره‌ای" },
+      { code: "fa", name: "Persian", fa: "فارسی" },
+      { code: "sw", name: "Swahili", fa: "سواحیلی" },
+      { code: "jv", name: "Javanese", fa: "جاوه‌ای" },
+      { code: "it", name: "Italian", fa: "ایتالیایی" },
+      { code: "pa", name: "Punjabi", fa: "پنجابی" },
+      { code: "gu", name: "Gujarati", fa: "گجراتی" },
+      { code: "th", name: "Thai", fa: "تایلندی" },
+      { code: "kn", name: "Kannada", fa: "کانارا" },
+      { code: "ha", name: "Hausa", fa: "هوسا" },
+      { code: "ml", name: "Malayalam", fa: "مالایالم" },
+      { code: "am", name: "Amharic", fa: "امهری" },
+      { code: "my", name: "Burmese", fa: "برمه‌ای" },
+      { code: "yo", name: "Yoruba", fa: "یوروبا" },
+      { code: "ig", name: "Igbo", fa: "ایگبو" },
+      { code: "pl", name: "Polish", fa: "لهستانی" },
+      { code: "uk", name: "Ukrainian", fa: "اوکراینی" },
+      { code: "nl", name: "Dutch", fa: "هلندی" },
+      { code: "ro", name: "Romanian", fa: "رومانیایی" },
+      { code: "el", name: "Greek", fa: "یونانی" },
+      { code: "ne", name: "Nepali", fa: "نپالی" },
+      { code: "uz", name: "Uzbek", fa: "ازبکی" },
+      { code: "sd", name: "Sindhi", fa: "سندی" },
+      { code: "so", name: "Somali", fa: "سومالیایی" },
+      { code: "he", name: "Hebrew", fa: "عبری" },
+      { code: "cs", name: "Czech", fa: "چکی" },
+      { code: "hu", name: "Hungarian", fa: "مجاری" },
+      { code: "sv", name: "Swedish", fa: "سوئدی" },
+      { code: "km", name: "Khmer", fa: "خمری" },
+      { code: "tl", name: "Filipino / Tagalog", fa: "فیلیپینی / تاگالوگ" },
+      { code: "si", name: "Sinhala", fa: "سینهالی" },
+      { code: "zu", name: "Zulu", fa: "زولو" }
+    ];
+
+    function detectTranslationSource(text) {
+      const sample = String(text || "");
+      if (/[\u0679\u067d\u0688\u0691\u06ba\u06be]/u.test(sample)) return "ur";
+      if (/[\u067e\u0686\u0698\u06af\u06cc\u06a9]/u.test(sample)) return "fa";
+      if (/[\u0600-\u06ff]/u.test(sample)) return "ar";
+      if (/[\u0980-\u09ff]/u.test(sample)) return "bn";
+      if (/[\u0900-\u097f]/u.test(sample)) return "hi";
+      if (/[\u0b80-\u0bff]/u.test(sample)) return "ta";
+      if (/[\u0c00-\u0c7f]/u.test(sample)) return "te";
+      if (/[\u0c80-\u0cff]/u.test(sample)) return "kn";
+      if (/[\u0d00-\u0d7f]/u.test(sample)) return "ml";
+      if (/[\u0e00-\u0e7f]/u.test(sample)) return "th";
+      if (/[\u1000-\u109f]/u.test(sample)) return "my";
+      if (/[\u3040-\u30ff]/u.test(sample)) return "ja";
+      if (/[\uac00-\ud7af]/u.test(sample)) return "ko";
+      if (/[\u4e00-\u9fff]/u.test(sample)) return "zh-CN";
+      if (/[\u0400-\u04ff]/u.test(sample)) return "ru";
+      if (/[\u0370-\u03ff]/u.test(sample)) return "el";
+      if (/[\u0590-\u05ff]/u.test(sample)) return "he";
+      if (/[\u1200-\u137f]/u.test(sample)) return "am";
+      return "en";
+    }
+
+    function splitForTranslation(text, maxBytes) {
+      const words = String(text || "").split(/(\s+)/u).filter(Boolean);
+      const chunks = [];
+      let current = "";
+      const byteLength = value => new TextEncoder().encode(value).length;
+      for (const word of words) {
+        const candidate = current + word;
+        if (current && byteLength(candidate) > maxBytes) {
+          chunks.push(current.trim());
+          current = word.trimStart();
+        } else {
+          current = candidate;
+        }
+      }
+      if (current.trim()) chunks.push(current.trim());
+      return chunks;
+    }
+
+    async function translateSegment(text, targetCode) {
+      const sourceCode = detectTranslationSource(text);
+      if (sourceCode === targetCode) return text;
+      const params = new URLSearchParams({
+        q: text,
+        langpair: sourceCode + "|" + targetCode,
+        mt: "1"
+      });
+      const response = await fetch("https://api.mymemory.translated.net/get?" + params.toString());
+      if (!response.ok) throw new Error("Translation service HTTP " + response.status);
+      const data = await response.json();
+      const translated = data && data.responseData && data.responseData.translatedText;
+      if (!translated || (data.responseStatus && data.responseStatus !== 200)) {
+        throw new Error(data.responseDetails || "این جفت‌زبان در سرویس ترجمه در دسترس نبود.");
+      }
+      return translated;
+    }
+
+    async function translateShortText(text, targetCode) {
+      const chunks = splitForTranslation(text, 430);
+      const translated = [];
+      for (const chunk of chunks) translated.push(await translateSegment(chunk, targetCode));
+      return translated.join(" ");
+    }
+
     function buildReport(query, results, errors) {
       const report = element("div", "report");
       const heading = element("div", "report-head");
@@ -603,6 +738,104 @@
       finding.append(pointList);
       report.append(finding);
 
+      const translationPanel = element("section", "translation-panel");
+      translationPanel.append(
+        element("div", "translation-title", "ترجمه‌ی خلاصه به ۵۰ زبان"),
+        element("div", "translation-help", "یک زبان انتخاب کن تا نکته‌های اصلی و عنوان و توضیح کوتاه منابع ترجمه شوند. متن اصلی و لینک‌ها دست‌نخورده می‌مانند.")
+      );
+      const translationControls = element("div", "translation-controls");
+      const languageSelect = document.createElement("select");
+      languageSelect.setAttribute("aria-label", "زبان مقصد ترجمه");
+      translationLanguages.forEach(language => {
+        const option = document.createElement("option");
+        option.value = language.code;
+        option.textContent = language.fa + " — " + language.name;
+        if (language.code === "fa") option.selected = true;
+        languageSelect.append(option);
+      });
+      const translateButton = element("button", "", "ترجمه‌ی گزارش");
+      const translationStatus = element("div", "translation-status", "ترجمه با MyMemory انجام می‌شود؛ استفاده‌ی ناشناس رایگان تا ۵۰۰۰ نویسه در روز محدود است.");
+      const translatedBox = element("div", "translated-box");
+      translationControls.append(languageSelect, translateButton);
+      translationPanel.append(translationControls, translationStatus, translatedBox);
+      report.append(translationPanel);
+
+      translateButton.addEventListener("click", async () => {
+        const targetCode = languageSelect.value;
+        const language = translationLanguages.find(item => item.code === targetCode);
+        const sourceItems = results.map(item => ({
+          title: item.title,
+          summary: truncateWords(item.summary || "", 18),
+          url: item.url
+        }));
+        const totalChars = keyPoints.reduce((sum, point) => sum + point.sentence.length, 0) +
+          sourceItems.reduce((sum, item) => sum + item.title.length + item.summary.length, 0);
+        if (totalChars > 4200) {
+          translationStatus.textContent = "این گزارش برای سهمیه‌ی ترجمه بیش از حد طولانی است. لطفاً گزارش کوتاه‌تری بساز.";
+          return;
+        }
+        translateButton.disabled = true;
+        languageSelect.disabled = true;
+        translatedBox.classList.remove("visible");
+        translatedBox.replaceChildren();
+        const translatedPoints = [];
+        const translatedSources = [];
+        let completed = 0;
+        const total = keyPoints.length + sourceItems.reduce((sum, item) => sum + 1 + (item.summary ? 1 : 0), 0);
+        try {
+          for (const point of keyPoints) {
+            translationStatus.textContent = "در حال ترجمه‌ی نکته‌ها… " + completed + " از " + total;
+            translatedPoints.push(await translateShortText(point.sentence, targetCode));
+            completed++;
+          }
+          for (const item of sourceItems) {
+            translationStatus.textContent = "در حال ترجمه‌ی عنوان و توضیح منابع… " + completed + " از " + total;
+            const title = await translateShortText(item.title, targetCode);
+            completed++;
+            const summary = item.summary ? await translateShortText(item.summary, targetCode) : "";
+            if (item.summary) completed++;
+            translatedSources.push({ title, summary, url: item.url });
+          }
+
+          translatedBox.append(element("h4", "", "خلاصه‌ی تحقیق به " + language.fa));
+          const translatedList = element("ol");
+          translatedPoints.forEach((text, index) => {
+            const li = element("li");
+            li.append(document.createTextNode(text + " "));
+            const cite = element("a", "source-link", "[منبع " + (keyPoints[index].sourceIndex + 1) + "]");
+            cite.href = keyPoints[index].source.url;
+            cite.target = "_blank";
+            cite.rel = "noopener noreferrer";
+            li.append(cite);
+            translatedList.append(li);
+          });
+          translatedBox.append(translatedList);
+          translatedBox.append(element("h4", "", "عنوان منابع به زبان انتخاب‌شده"));
+          translatedSources.forEach(item => {
+            const source = element("div", "translated-source");
+            const link = element("a");
+            link.href = item.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = item.title;
+            source.append(link);
+            if (item.summary) source.append(element("p", "", item.summary));
+            translatedBox.append(source);
+          });
+          translatedBox.classList.add("visible");
+          translationStatus.textContent = "ترجمه کامل شد: " + language.fa + ". نکته‌ها و عنوان منابع ترجمه شدند؛ لینک منابع اصلی باقی مانده‌اند.";
+        } catch (error) {
+          translationStatus.textContent = "ترجمه کامل نشد: " + error.message + " · ممکن است محدودیت روزانه یا پشتیبانی این جفت‌زبان اعمال شده باشد.";
+          if (translatedPoints.length || translatedSources.length) {
+            translatedBox.append(element("p", "muted", "بخشی از ترجمه انجام شد. زبان دیگری را امتحان کن یا بعداً دوباره تلاش کن."));
+            translatedBox.classList.add("visible");
+          }
+        } finally {
+          translateButton.disabled = false;
+          languageSelect.disabled = false;
+        }
+      });
+
       if (errors.length) {
         const warning = element("p", "muted", "هشدار: " + errors.join("، ") + ". بعضی منابع پاسخ ندادند.");
         warning.style.fontSize = "11px";
@@ -622,7 +855,7 @@
           element("span", "source-kind", "منبع " + (index + 1) + " · " + item.label),
           element("span", "source-date", item.order ? "نتیجه‌ی " + item.order : "")
         );
-        card.append(top, element("h4", "", item.title), element("p", "", "متن این صفحه بررسی شد؛ نکته‌ی مرتبط آن در جمع‌بندی بالا آمده است."));
+        card.append(top, element("h4", "", item.title), element("p", "", truncateWords(item.summary || "متن این صفحه بررسی شد؛ نکته‌ی مرتبط آن در جمع‌بندی بالا آمده است.", 18)));
         if (item.meta) card.append(element("div", "source-meta", item.meta));
         const link = element("a", "source-link", "بازکردن صفحه‌ی اصلی ↗");
         link.href = item.url;
