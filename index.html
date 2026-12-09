@@ -470,19 +470,19 @@
         // The Search endpoint can return readable text rather than JSON.
       }
 
-      const titleMatches = [...text.matchAll(/^\[(\d+)\]\s*Title:\s*(.*?)\s*$/gm)];
+      const titleMatches = [...text.matchAll(/^(?:\[\d+\]\s*)?Title:\s*(.*?)\s*$/gm)];
       const blocks = [];
       if (titleMatches.length) {
         titleMatches.forEach((match, index) => {
           const blockStart = match.index;
           const blockEnd = index + 1 < titleMatches.length ? titleMatches[index + 1].index : text.length;
           const block = text.slice(blockStart, blockEnd);
-          const url = block.match(/^\[\d+\]\s*URL Source:\s*(\S+)/mi);
-          const description = block.match(/^\[\d+\]\s*Description:\s*(.*)$/mi);
-          const date = block.match(/^\[\d+\]\s*(?:Published Time|Date):\s*(.*)$/mi);
-          const contentMatch = block.match(/^\[\d+\]\s*(?:Markdown Content|Content):\s*([\s\S]*)$/mi);
+          const url = block.match(/^(?:\[\d+\]\s*)?URL Source:\s*(\S+)/mi);
+          const description = block.match(/^(?:\[\d+\]\s*)?Description:\s*(.*)$/mi);
+          const date = block.match(/^(?:\[\d+\]\s*)?(?:Published Time|Date):\s*(.*)$/mi);
+          const contentMatch = block.match(/^(?:\[\d+\]\s*)?(?:Markdown Content|Content):\s*([\s\S]*)$/mi);
           const body = contentMatch ? contentMatch[1] : block
-            .replace(/^\[\d+\]\s*(?:Title|URL Source|Description|Published Time|Date):.*$/gmi, "");
+            .replace(/^(?:\[\d+\]\s*)?(?:Title|URL Source|Description|Published Time|Date):.*$/gmi, "");
           blocks.push({
             title: match[2].trim(),
             url: url ? url[1].trim().replace(/[)>.,]+$/, "") : "",
@@ -564,9 +564,12 @@
       const report = element("div", "report");
       const heading = element("div", "report-head");
       const headingText = element("div");
+      const fullPagesCount = results.filter(item => item.kind === "web").length;
       headingText.append(
         element("h3", "", "خلاصه‌ی تحقیق آماده شد"),
-        element("p", "", "موضوع: «" + query + "» · متن " + results.length + " صفحه‌ی وب بررسی شد")
+        element("p", "", fullPagesCount
+          ? "موضوع: «" + query + "» · متن " + fullPagesCount + " صفحه‌ی وب بررسی شد"
+          : "موضوع: «" + query + "» · فقط چکیده‌ها و خلاصه‌های موجود در دسترس بودند")
       );
       const actions = element("div", "report-actions");
       const copyButton = element("button", "small-btn", "کپی گزارش");
@@ -579,7 +582,7 @@
       const finding = element("div", "finding");
       finding.append(
         element("div", "finding-title", "جمع‌بندی از متن منابع"),
-        element("p", "", "این نکته‌ها از متن صفحه‌هایی استخراج شده‌اند که Sherch پیدا و خوانده است. کنار هر نکته، منبع مربوط قرار دارد.")
+        element("p", "", fullPagesCount ? "این نکته‌ها از متن صفحه‌هایی استخراج شده‌اند که Sherch پیدا و خوانده است. کنار هر نکته، منبع مربوط قرار دارد." : "جست‌وجوی متن کامل وب در دسترس نبود؛ موارد زیر از چکیده‌ها یا خلاصه‌های پایگاه‌های جایگزین استخراج شده‌اند.")
       );
       const pointList = element("ol", "key-points");
       keyPoints.forEach(point => {
@@ -602,7 +605,7 @@
       }
 
       const toolbar = element("div", "source-toolbar");
-      toolbar.append(element("strong", "", "صفحه‌هایی که خوانده شدند"));
+      toolbar.append(element("strong", "", fullPagesCount ? "صفحه‌هایی که خوانده شدند" : "خلاصه‌های منابع جایگزین"));
       toolbar.append(element("span", "muted", results.length + " منبع"));
       report.append(toolbar);
 
@@ -625,7 +628,7 @@
         const details = document.createElement("details");
         details.className = "read-details";
         const detailTitle = document.createElement("summary");
-        detailTitle.textContent = "مشاهده‌ی بخشی از متن خوانده‌شده";
+        detailTitle.textContent = item.kind === "web" ? "مشاهده‌ی بخشی از متن خوانده‌شده" : "مشاهده‌ی متن چکیده‌ی در دسترس";
         const excerpt = element("p", "read-excerpt", item.content.slice(0, 2200) + (item.content.length > 2200 ? " …" : ""));
         details.append(detailTitle, excerpt);
         card.append(details);
