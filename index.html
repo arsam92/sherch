@@ -163,7 +163,8 @@
     .translation-panel { margin: 14px 0 18px; border: 1px solid rgba(173,139,255,.2); background: rgba(173,139,255,.045); border-radius: 14px; padding: 14px; }
     .translation-title { font-size: 13px; font-weight: 800; margin-bottom: 5px; }
     .translation-help { color: var(--muted); font-size: 10px; line-height: 1.8; margin-bottom: 11px; }
-    .translation-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .translation-controls { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+    .translation-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 10px; }
     .translation-controls select { min-width: 190px; max-width: 100%; color: var(--text); background: #101a2d; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 12px; }
     .translation-controls button { background: rgba(173,139,255,.14); color: #e8ddff; border: 1px solid rgba(173,139,255,.28); border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 800; }
     .translation-controls button:disabled { opacity: .5; cursor: wait; }
@@ -690,8 +691,8 @@
       return chunks;
     }
 
-    async function translateSegment(text, targetCode, queryHint) {
-      const sourceCode = detectTranslationSource(text, queryHint);
+    async function translateSegment(text, targetCode, queryHint, sourceOverride) {
+      const sourceCode = sourceOverride && sourceOverride !== "auto" ? sourceOverride : detectTranslationSource(text, queryHint);
       if (sourceCode === targetCode) return text;
       const params = new URLSearchParams({
         q: text,
@@ -708,10 +709,10 @@
       return translated;
     }
 
-    async function translateShortText(text, targetCode, queryHint) {
+    async function translateShortText(text, targetCode, queryHint, sourceOverride) {
       const chunks = splitForTranslation(text, 430);
       const translated = [];
-      for (const chunk of chunks) translated.push(await translateSegment(chunk, targetCode, queryHint));
+      for (const chunk of chunks) translated.push(await translateSegment(chunk, targetCode, queryHint, sourceOverride));
       return translated.join(" ");
     }
 
@@ -756,9 +757,11 @@
       const translationPanel = element("section", "translation-panel");
       translationPanel.append(
         element("div", "translation-title", "ترجمه‌ی خلاصه به ۵۰ زبان"),
-        element("div", "translation-help", "یک زبان انتخاب کن تا نکته‌های اصلی و عنوان و توضیح کوتاه منابع ترجمه شوند. متن اصلی و لینک‌ها دست‌نخورده می‌مانند. تشخیص زبان متن بر اساس خط نوشتار است؛ متن‌های لاتین به‌طور پیش‌فرض انگلیسی فرض می‌شوند.")
+        element("div", "translation-help", "زبان مقصد را انتخاب کن. زبان متن هم قابل تنظیم است؛ در حالت خودکار، متن‌های لاتین انگلیسی فرض می‌شوند. متن اصلی و لینک منابع حفظ می‌شوند.")
       );
       const translationControls = element("div", "translation-controls");
+      const targetField = element("label", "translation-field");
+      targetField.append(element("span", "", "زبان مقصد"));
       const languageSelect = document.createElement("select");
       languageSelect.setAttribute("aria-label", "زبان مقصد ترجمه");
       translationLanguages.forEach(language => {
@@ -768,15 +771,33 @@
         if (language.code === "fa") option.selected = true;
         languageSelect.append(option);
       });
+      targetField.append(languageSelect);
+
+      const sourceField = element("label", "translation-field");
+      sourceField.append(element("span", "", "زبان متن منبع"));
+      const sourceSelect = document.createElement("select");
+      sourceSelect.setAttribute("aria-label", "زبان متن منبع");
+      const autoOption = document.createElement("option");
+      autoOption.value = "auto";
+      autoOption.textContent = "تشخیص خودکار";
+      sourceSelect.append(autoOption);
+      translationLanguages.forEach(language => {
+        const option = document.createElement("option");
+        option.value = language.code;
+        option.textContent = language.fa + " — " + language.name;
+        sourceSelect.append(option);
+      });
+      sourceField.append(sourceSelect);
       const translateButton = element("button", "", "ترجمه‌ی گزارش");
       const translationStatus = element("div", "translation-status", "ترجمه با MyMemory انجام می‌شود؛ استفاده‌ی ناشناس رایگان تا ۵۰۰۰ نویسه در روز محدود است.");
       const translatedBox = element("div", "translated-box");
-      translationControls.append(languageSelect, translateButton);
+      translationControls.append(targetField, sourceField, translateButton);
       translationPanel.append(translationControls, translationStatus, translatedBox);
       report.append(translationPanel);
 
       translateButton.addEventListener("click", async () => {
         const targetCode = languageSelect.value;
+        const sourceOverride = sourceSelect.value;
         const language = translationLanguages.find(item => item.code === targetCode);
         const sourceItems = results.map(item => ({
           title: item.title,
@@ -800,14 +821,14 @@
         try {
           for (const point of keyPoints) {
             translationStatus.textContent = "در حال ترجمه‌ی نکته‌ها… " + completed + " از " + total;
-            translatedPoints.push(await translateShortText(point.sentence, targetCode, query));
+            translatedPoints.push(await translateShortText(point.sentence, targetCode, query, sourceOverride));
             completed++;
           }
           for (const item of sourceItems) {
             translationStatus.textContent = "در حال ترجمه‌ی عنوان و توضیح منابع… " + completed + " از " + total;
-            const title = await translateShortText(item.title, targetCode, query);
+            const title = await translateShortText(item.title, targetCode, query, sourceOverride);
             completed++;
-            const summary = item.summary ? await translateShortText(item.summary, targetCode, query) : "";
+            const summary = item.summary ? await translateShortText(item.summary, targetCode, query, sourceOverride) : "";
             if (item.summary) completed++;
             translatedSources.push({ title, summary, url: item.url });
           }
